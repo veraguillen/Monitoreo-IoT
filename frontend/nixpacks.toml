@@ -1,0 +1,13 @@
+[phases.setup]
+nixPkgs = ['nodejs', 'npm']
+
+[phases.build]
+cmds = [
+  "npm ci",
+  "NODE_OPTIONS=--max-old-space-size=8192 npx tsc",
+  "NODE_OPTIONS=--max-old-space-size=8192 npx vite build",
+  "npm install express compression"
+]
+
+[start]
+cmd = "node server.js"

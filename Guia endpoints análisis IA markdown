@@ -1,0 +1,119 @@
+# Guía de Endpoints de Explicación con IA
+
+Esta guía describe los endpoints del módulo `/api/v1/explanation` para el desarrollador de frontend. Los endpoints generan explicaciones en español sobre datos de sensores ambientales (temperaturas, lecturas, alarmas, etc.) utilizando un modelo de IA. Son ideales para resúmenes claros en dashboards.
+
+## Configuración General
+- **URL Base**: `http://localhost:8000` (ajusta según entorno).
+- **Prefijo de API**: `/api/v1/explanation`.
+- **Autenticación**: Requiere token JWT Bearer en la cabecera `Authorization: Bearer <token>`.
+- **Formato de Respuesta**: JSON.
+- **Notas**:
+  - Los datos provienen de endpoints internos (e.g., `/api/v1/dashboards/`, `/api/v1/alarms/`) y se procesan con IA.
+  - El error `'status'` en `/api/v1/dashboards/` no afecta estos endpoints, pero datos incompletos pueden reducir la calidad de las explicaciones.
+
+## Endpoints
+
+### 1. Obtener Explicación para Fuente de Datos Única
+- **Método**: `GET`
+- **Endpoint**: `/api/v1/explanation/single/{data_source_key}`
+- **Descripción**: Obtiene datos de una fuente específica, genera un prompt para la IA, y devuelve una explicación concisa en español sobre el estado actual. Útil para resúmenes en secciones del dashboard.
+- **Parámetro de Ruta**:
+  - `data_source_key` (string, obligatorio): Identifica la fuente de datos. Valores posibles:
+    - `dashboard_temperature_details`: Análisis de temperaturas frente a rangos operativos.
+    - `sensors_list`: Resumen de sensores (total, activos, inactivos).
+    - `readings_list`: Resumen de lecturas recientes.
+    - `alarms_config_list`: Resumen de configuraciones de alarmas.
+    - `alarm_events_list`: Resumen de eventos de alarma.
+    - `dashboard_live_data`: Indicadores clave en vivo.
+    - `dashboard_historical_data`: Resumen de datos históricos.
+    - `dashboard_stats`: Estadísticas generales.
+    - `dashboard_summary`: Resumen general del dashboard.
+- **Parámetros de Consulta (Opcionales)**:
+  - `sensor_id` (string): Filtra por ID de sensor (aplica a `readings_list`, `dashboard_temperature_details`).
+  - `limit` (integer): Limita la cantidad de datos (aplica a `readings_list`, `dashboard_historical_data`).
+  - `fields` (string): Selecciona campos específicos (si soportado).
+  - `include_prompt` (boolean, default: `false`): Incluye vista previa del prompt (para depuración).
+- **Respuesta Exitosa (200 OK)**:
+  ```json
+  {
+    "explanation": "Las temperaturas están estables. Todos los sensores reportan valores dentro de sus rangos, aunque 2 no tienen rangos definidos.",
+    "data_source_key": "dashboard_temperature_details",
+    "retrieved_from_cache": false
+  }
+  ```
+- **Respuestas de Error**:
+  - `404 Not Found`: `data_source_key` inválido (`{"detail": "Data source key not supported"}`).
+  - `500 Internal Server Error`: Error en el backend (`{"detail": "Unexpected error: <mensaje>"}`).
+  - `502 Bad Gateway`: Error al comunicarse con la IA (`{"detail": "Failed to communicate with AI service"}`).
+  - `503 Service Unavailable`: Servicio de IA no disponible.
+  - `504 Gateway Timeout`: Tiempo de respuesta excedido.
+- **Lógica Subyacente**:
+  - Consulta un endpoint interno o la base de datos según `data_source_key`.
+  - Genera un prompt en español, enfocado en un análisis claro y profesional.
+  - Envía el prompt a OpenRouter y almacena la respuesta en caché.
+
+### 2. Obtener Múltiples Explicaciones para Overview del Dashboard
+- **Método**: `GET`
+- **Endpoint**: `/api/v1/explanation/batch/dashboard-overview`
+- **Descripción**: Genera explicaciones en paralelo para múltiples aspectos (condiciones en vivo, temperaturas, alarmas, etc.) y las agrupa. Ideal para vistas generales del dashboard.
+- **Parámetros**: Ninguno.
+- **Respuesta Exitosa (200 OK)**:
+  ```json
+  {
+    "live_conditions": {
+      "explanation": "Condiciones actuales: 21.8°C y 55% de humedad, sin desviaciones.",
+      "status": "success",
+      "from_cache": false,
+      "error_detail": null,
+      "error_code": null
+    },
+    "temperature_summary": {
+      "explanation": "Las temperaturas son estables, con 8 de 10 sensores en rangos normales.",
+      "status": "success",
+      "from_cache": true,
+      "error_detail": null,
+      "error_code": null
+    },
+    "historical_trends_short": {
+      "explanation": "Tendencias estables en las últimas 24 horas, sin cambios significativos.",
+      "status": "success",
+      "from_cache": false,
+      "error_detail": null,
+      "error_code": null
+    },
+    "system_alarms_status": {
+      "explanation": "No hay alarmas activas en el sistema.",
+      "status": "success",
+      "from_cache": false,
+      "error_detail": null,
+      "error_code": null
+    },
+    "sensor_network_health": {
+      "explanation": "5 de 6 sensores están activos y funcionando correctamente.",
+      "status": "success",
+      "from_cache": false,
+      "error_detail": null,
+      "error_code": null
+    }
+  }
+  ```
+- **Respuestas de Error**:
+  - `500 Internal Server Error`: Error en el backend.
+  - `502 Bad Gateway`: Error al comunicarse con la IA.
+  - `503 Service Unavailable`: Servicio de IA no disponible.
+  - `504 Gateway Timeout`: Tiempo de respuesta excedido.
+  - Nota: Fallos parciales devuelven `status: "error"` por sección, manteniendo código 200.
+- **Lógica Subyacente**:
+  - Consulta múltiples endpoints internos en paralelo.
+  - Genera prompts en español para cada sección y los procesa con OpenRouter.
+  - Combina resultados en un objeto JSON, usando caché para optimizar.
+
+## Notas
+- **Autenticación**: Incluye el token JWT en todas las solicitudes.
+- **Errores de Codificación e Idioma**:
+  - Algunas respuestas (e.g., `dashboard_temperature_details`) pueden contener texto incoherente o en otros idiomas debido a datos incompletos (e.g., rangos no definidos) o prompts previos no optimizados. Esto ha sido corregido para garantizar respuestas solo en español.
+  - Si `"retrieved_from_cache": true`, el texto defectuoso puede provenir de una respuesta almacenada. Reporta al backend para invalidar la caché.
+  - Recomendación: Ignora texto inválido y muestra un mensaje predeterminado (e.g., "Resumen no disponible").
+- **Manejo de Errores**: Verifica códigos HTTP y `detail`. Para `batch`, revisa `status` por sección.
+- **Dependencias**: Los endpoints internos (e.g., `/api/v1/dashboards/`) deben estar disponibles.
+- **Error `'status'`**: No afecta estos endpoints, pero datos incompletos de `/api/v1/dashboards/` pueden influir en la calidad de las explicaciones.

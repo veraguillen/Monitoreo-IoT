@@ -1,0 +1,6 @@
+# Exclude tests and docs
+
+tests/
+docs/
+_.md
+.env_
