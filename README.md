@@ -47,7 +47,7 @@
 
 2. Configurar variables de entorno (crear archivo `.env`):
    ```
-   DATABASE_URL=postgresql://user:password@localhost:5432/pharmawatch
+   DATABASE_URL=postgresql://user:password@localhost:5432/monitoreoIoT
    REDIS_URL=redis://localhost:6379
    # Otras variables de entorno necesarias
    ```
