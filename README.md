@@ -80,7 +80,7 @@
 ## 📊 Estructura del Proyecto
 
 ```
-pharmawatch/
+MonitoreoIoT/
 ├── backend/               # Código del servidor FastAPI
 │   ├── app/
 │   │   ├── api/          # Endpoints de la API
