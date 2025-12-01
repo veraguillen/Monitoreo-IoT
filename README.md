@@ -41,7 +41,7 @@
 
 1. Clonar el repositorio:
    ```bash
-   git clone https://github.com/tu-usuario/pharmawatch.git
+   git clone https://github.com/veraguillen/Monitoreo-IoT
    cd pharmawatch
    ```
 
