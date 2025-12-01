@@ -1,9 +1,8 @@
-# 🏥 PharmaWatch - Sistema de Monitoreo Industrial IoT
+# 🏥 Sistema de Monitoreo Industrial IoT
 
 
 ## 📋 Descripción
-
-PharmaWatch es una plataforma full-stack de monitoreo industrial en tiempo real que permite el seguimiento y análisis de condiciones ambientales en la industria farmacéutica. Procesa más de 6,000 lecturas diarias de 150+ sensores con un 99.2% de disponibilidad.
+ Plataforma full-stack de monitoreo industrial en tiempo real que permite el seguimiento y análisis de condiciones ambientales en la industria farmacéutica. Procesa más de 6,000 lecturas diarias de 150+ sensores con un 99.2% de disponibilidad.
 
 ## ✨ Características Principales
 
